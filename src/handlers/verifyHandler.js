@@ -153,7 +153,7 @@ async function handleVerifyModalSubmit(interaction) {
       try {
         const netralRole = resolveNetralRole(interaction.guild);
         if (netralRole && !roleIdsToAssign.has(netralRole.id) && interaction.member.roles.cache.has(netralRole.id)) {
-          await interaction.member.roles.remove(netralRole.id, 'Verifikasi berhasil — role Netral dicabut');
+          await interaction.member.roles.remove(netralRole.id, 'Verifikasi berhasil, role Netral dicabut');
         }
       } catch (err) {
         logger.warn('Gagal mencabut role Netral:', err.message);

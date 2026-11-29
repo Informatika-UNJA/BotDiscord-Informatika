@@ -13,7 +13,7 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('setup')
-        .setDescription('Memasang panel verifikasi di sebuah channel (misalnya #verify)')
+        .setDescription('Pasang panel verifikasi di sebuah channel (misalnya #verify)')
         .addChannelOption((opt) =>
           opt
             .setName('channel')
@@ -25,7 +25,7 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('hapus')
-        .setDescription('Melepas status verifikasi seorang anggota (data mahasiswa TIDAK ikut terhapus)')
+        .setDescription('Lepas status verifikasi anggota (data mahasiswa TIDAK ikut terhapus)')
         .addUserOption((o) =>
           o.setName('user').setDescription('Anggota Discord yang ingin dilepas verifikasinya').setRequired(false)
         )
@@ -58,7 +58,7 @@ async function handleSetup(interaction) {
   settingsRepo.upsert(interaction.guildId, { verify_channel_id: channel.id });
 
   await interaction.editReply(
-    `✅ Panel verifikasi berhasil dipasang di ${channel} (ID pesan: \`${sentMessage.id}\`).`
+    `✅ Panel verifikasi sudah dipasang di ${channel} (ID pesan: \`${sentMessage.id}\`)`
   );
 }
 
@@ -70,13 +70,13 @@ async function handleHapus(interaction) {
   const cabutRole = interaction.options.getBoolean('cabut_role') ?? true;
 
   if (!userOpt && !nimOpt) {
-    return interaction.editReply('❌ Isi salah satu opsi: `user` (mention Discord) atau `nim`.');
+    return interaction.editReply('❌ Isi salah satu opsi, `user` (mention Discord) atau `nim`');
   }
 
   const verified = userOpt ? verifiedRepo.getByDiscordId(userOpt.id) : verifiedRepo.getByNim(nimOpt);
 
   if (!verified) {
-    return interaction.editReply('❌ Tidak ditemukan data verifikasi yang cocok dengan itu.');
+    return interaction.editReply('❌ Tidak ada data verifikasi yang cocok');
   }
 
   // Best-effort cabut role dulu selama membernya masih ada di server, sebelum record dihapus
@@ -101,9 +101,9 @@ async function handleHapus(interaction) {
       if (rolesToRemove.size > 0) {
         await member.roles.remove([...rolesToRemove]);
       }
-      roleNote = ' Role terkait juga sudah dicabut.';
+      roleNote = ' Role terkait juga sudah dicabut';
     } catch (err) {
-      roleNote = ' (Anggotanya sudah tidak ada di server / gagal cabut role otomatis, tapi data verifikasi tetap dihapus.)';
+      roleNote = ' (anggotanya sudah tidak ada di server atau role gagal dicabut otomatis, tapi data verifikasinya tetap dihapus)';
     }
   }
 
@@ -113,10 +113,10 @@ async function handleHapus(interaction) {
     embeds: [
       new EmbedBuilder()
         .setColor(COLORS.success)
-        .setTitle('🗑️ Verifikasi Dilepas')
+        .setTitle('🗑️ Verifikasi dilepas')
         .setDescription(
-          `Status verifikasi **${verified.nama_lengkap}** (\`${verified.nim}\`) — <@${verified.discord_id}> berhasil dihapus dari sistem.${roleNote}\n\n` +
-            'Data mahasiswa di database **tidak ikut terhapus**, jadi yang bersangkutan masih bisa melakukan verifikasi ulang kapan saja (termasuk dari akun Discord lain).'
+          `Status verifikasi **${verified.nama_lengkap}** (\`${verified.nim}\`) milik <@${verified.discord_id}> sudah dihapus dari sistem.${roleNote}\n\n` +
+            'Data mahasiswanya **tidak ikut terhapus**, jadi orangnya masih bisa verifikasi ulang kapan saja (termasuk dari akun Discord lain)'
         ),
     ],
   });

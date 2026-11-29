@@ -41,7 +41,7 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('setup')
-        .setDescription('Membuat voice channel khusus pemilihan komting')
+        .setDescription('Bikin voice channel khusus pemilihan komting')
         .addIntegerOption((o) =>
           o
             .setName('jumlah')
@@ -53,34 +53,34 @@ module.exports = {
         .addRoleOption((o) =>
           o
             .setName('akses')
-            .setDescription('Role yang boleh melihat & bergabung ke channel (contoh: role Angkatan 2024)')
+            .setDescription('Role yang boleh lihat dan masuk channel (contoh: role Angkatan 2024)')
             .setRequired(true)
         )
         .addStringOption((o) =>
-          o.setName('label').setDescription('Nama sesi, contoh: "Pemilihan Komting 2024"').setRequired(false)
+          o.setName('label').setDescription('Nama sesi, contoh "Pemilihan Komting 2024"').setRequired(false)
         )
         .addStringOption((o) =>
           o
             .setName('tambahan')
-            .setDescription('Mention/ID anggota tambahan yang juga diberi akses (panitia, dsb), pisahkan spasi')
+            .setDescription('Mention atau ID anggota tambahan yang juga dapat akses (panitia dll), pisahkan spasi')
             .setRequired(false)
         )
         .addBooleanOption((o) =>
           o
             .setName('terlihat')
-            .setDescription('Tetap terlihat publik tapi hanya yang diberi akses bisa join. Default: false')
+            .setDescription('Tetap kelihatan publik, tapi cuma yang punya akses bisa join. Default: false')
             .setRequired(false)
         )
     )
     .addSubcommand((sub) =>
       sub
         .setName('tutup')
-        .setDescription('Menghapus voice channel & kategori sebuah sesi pemilihan komting')
+        .setDescription('Hapus voice channel dan kategori satu sesi pemilihan komting')
         .addIntegerOption((o) =>
-          o.setName('sesi_id').setDescription('ID sesi (lihat dengan /komting list). Kosongkan untuk sesi terbaru').setRequired(false)
+          o.setName('sesi_id').setDescription('ID sesi (cek di /komting list). Kosongkan untuk sesi terbaru').setRequired(false)
         )
     )
-    .addSubcommand((sub) => sub.setName('list').setDescription('Menampilkan sesi pemilihan komting yang masih aktif')),
+    .addSubcommand((sub) => sub.setName('list').setDescription('Lihat sesi pemilihan komting yang masih aktif')),
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
@@ -95,7 +95,7 @@ async function handleSetup(interaction) {
 
   const botMember = interaction.guild.members.me;
   if (!botMember.permissions.has(PermissionFlagsBits.ManageChannels)) {
-    return interaction.editReply('❌ Bot tidak memiliki izin **Manage Channels** di server ini.');
+    return interaction.editReply('❌ Bot belum punya izin **Manage Channels** di server ini');
   }
 
   const jumlah = interaction.options.getInteger('jumlah');
@@ -198,7 +198,7 @@ async function handleSetup(interaction) {
       ],
     });
   } catch (err) {
-    return interaction.editReply(`❌ Gagal membuat voice channel: ${err.message}`);
+    return interaction.editReply(`❌ Gagal bikin voice channel: ${err.message}`);
   }
 }
 
@@ -233,7 +233,7 @@ async function handleList(interaction) {
   }
 
   const lines = sessions.map(
-    (s) => `**#${s.id}** — ${s.label} (${s.channel_ids.length} channel) • dibuat oleh <@${s.created_by}>`
+    (s) => `**#${s.id}** • ${s.label} (${s.channel_ids.length} channel) • dibuat oleh <@${s.created_by}>`
   );
 
   return interaction.reply({
@@ -241,7 +241,7 @@ async function handleList(interaction) {
     embeds: [
       new EmbedBuilder()
         .setColor(COLORS.info)
-        .setTitle('🗳️ Sesi Pemilihan Komting Aktif')
+        .setTitle('🗳️ Sesi pemilihan komting yang aktif')
         .setDescription(lines.join('\n')),
     ],
   });

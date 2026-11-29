@@ -1,4 +1,4 @@
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const config = require('../config/config');
 const { COLORS } = require('../config/messages');
 const { settingsRepo } = require('../database/repositories');
@@ -23,6 +23,17 @@ function isAdminIF(member) {
   );
 }
 
+/**
+ * Satu-satunya cek akses admin bot: owner server, permission Administrator, atau lolos isAdminIF di atas.
+ * Dipakai untuk semua command adminOnly (lama dan baru) dan /help.
+ */
+function isAdmin(member) {
+  if (!member) return false;
+  if (member.id === member.guild?.ownerId) return true;
+  if (member.permissions?.has?.(PermissionFlagsBits.Administrator)) return true;
+  return isAdminIF(member);
+}
+
 function resolveAdminRole(guild) {
   const settings = settingsRepo.get(guild.id);
   const configuredId = settings?.admin_role_id || config.adminRoleId;
@@ -40,9 +51,9 @@ function resolveAdminRole(guild) {
 function noPermissionEmbed() {
   return new EmbedBuilder()
     .setColor(COLORS.danger)
-    .setTitle('⛔ Akses Ditolak')
-    .setDescription('Perintah ini hanya dapat digunakan oleh anggota dengan role **ADMIN IF**.')
+    .setTitle('⛔ Akses ditolak')
+    .setDescription('Command ini khusus admin, yaitu yang punya role **ADMIN IF** atau permission **Administrator**')
     .setTimestamp();
 }
 
-module.exports = { isAdminIF, resolveAdminRole, noPermissionEmbed };
+module.exports = { isAdminIF, isAdmin, resolveAdminRole, noPermissionEmbed };

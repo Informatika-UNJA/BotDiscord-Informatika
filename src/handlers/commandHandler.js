@@ -22,6 +22,7 @@ function loadCommands() {
         continue;
       }
 
+      command.category ??= category; // nama folder jadi kategori di /help
       commands.set(command.data.name, command);
     }
   }

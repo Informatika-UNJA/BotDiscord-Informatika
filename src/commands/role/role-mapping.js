@@ -6,12 +6,12 @@ module.exports = {
   adminOnly: true,
   data: new SlashCommandBuilder()
     .setName('role-mapping')
-    .setDescription('Menghubungkan angkatan/jabatan dengan role Discord (khusus ADMIN IF)')
+    .setDescription('Hubungkan angkatan atau jabatan dengan role Discord (khusus ADMIN IF)')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addSubcommand((sub) =>
       sub
         .setName('set')
-        .setDescription('Menetapkan role untuk sebuah angkatan atau jabatan')
+        .setDescription('Tetapkan role untuk satu angkatan atau jabatan')
         .addStringOption((o) =>
           o
             .setName('jenis')
@@ -27,7 +27,7 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('hapus')
-        .setDescription('Menghapus sebuah mapping')
+        .setDescription('Hapus satu mapping')
         .addStringOption((o) =>
           o
             .setName('jenis')
@@ -37,7 +37,7 @@ module.exports = {
         )
         .addStringOption((o) => o.setName('nilai').setDescription('Nilai yang ingin dihapus').setRequired(true))
     )
-    .addSubcommand((sub) => sub.setName('list').setDescription('Menampilkan seluruh mapping yang aktif')),
+    .addSubcommand((sub) => sub.setName('list').setDescription('Lihat semua mapping yang aktif')),
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
@@ -54,7 +54,7 @@ module.exports = {
         embeds: [
           new EmbedBuilder()
             .setColor(COLORS.success)
-            .setDescription(`✅ **${jenis}: ${nilai}** sekarang terhubung dengan role ${role}.`),
+            .setDescription(`✅ **${jenis}: ${nilai}** sekarang terhubung dengan role ${role}`),
         ],
       });
     }
@@ -66,7 +66,7 @@ module.exports = {
 
       return interaction.reply({
         ephemeral: true,
-        embeds: [new EmbedBuilder().setColor(COLORS.success).setDescription(`🗑️ Mapping **${jenis}: ${nilai}** dihapus.`)],
+        embeds: [new EmbedBuilder().setColor(COLORS.success).setDescription(`🗑️ Mapping **${jenis}: ${nilai}** sudah dihapus`)],
       });
     }
 
@@ -75,7 +75,7 @@ module.exports = {
       if (rows.length === 0) {
         return interaction.reply({
           ephemeral: true,
-          embeds: [new EmbedBuilder().setColor(COLORS.warning).setDescription('Belum ada mapping yang diatur.')],
+          embeds: [new EmbedBuilder().setColor(COLORS.warning).setDescription('Belum ada mapping yang diatur')],
         });
       }
 
@@ -86,7 +86,7 @@ module.exports = {
         embeds: [
           new EmbedBuilder()
             .setColor(COLORS.info)
-            .setTitle('🔗 Daftar Role Mapping')
+            .setTitle('🔗 Daftar role mapping')
             .setDescription(lines.join('\n')),
         ],
       });

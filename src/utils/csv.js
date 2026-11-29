@@ -22,7 +22,7 @@ function parseStudentsCSV(csvText) {
     const jabatan = (row.jabatan || '').trim() || null;
 
     if (!nim || !nama_lengkap || !angkatan) {
-      errors.push(`Baris ${index + 2}: kolom nim/nama_lengkap/angkatan tidak lengkap.`);
+      errors.push(`Baris ${index + 2}: kolom nim, nama_lengkap, atau angkatan belum lengkap`);
       return;
     }
 

@@ -5,7 +5,7 @@ module.exports = {
   adminOnly: false,
   data: new SlashCommandBuilder()
     .setName('verify')
-    .setDescription('Buka formulir verifikasi identitas mahasiswa Informatika UNJA'),
+    .setDescription('Buka form verifikasi identitas mahasiswa Informatika UNJA'),
 
   async execute(interaction) {
     await interaction.showModal(buildVerifyModal());

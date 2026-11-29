@@ -208,10 +208,53 @@ const komtingRepo = {
   },
 };
 
+/* =========================================================
+ *  WARNINGS REPOSITORY  (/warn, /warnings, /clearwarns)
+ * ========================================================= */
+const warningsRepo = {
+  add({ guildId, userId, moderatorId, reason }) {
+    return db
+      .prepare('INSERT INTO warnings (guild_id, user_id, moderator_id, reason) VALUES (?, ?, ?, ?)')
+      .run(guildId, userId, moderatorId, reason).lastInsertRowid;
+  },
+
+  list(guildId, userId, limit = 10) {
+    return db
+      .prepare('SELECT * FROM warnings WHERE guild_id = ? AND user_id = ? ORDER BY id DESC LIMIT ?')
+      .all(guildId, userId, limit);
+  },
+
+  count(guildId, userId) {
+    return db.prepare('SELECT COUNT(*) AS total FROM warnings WHERE guild_id = ? AND user_id = ?').get(guildId, userId)
+      .total;
+  },
+
+  clear(guildId, userId) {
+    return db.prepare('DELETE FROM warnings WHERE guild_id = ? AND user_id = ?').run(guildId, userId).changes;
+  },
+};
+
+/* =========================================================
+ *  BOT STATE  (key-value kecil yang harus bertahan setelah restart)
+ * ========================================================= */
+const stateRepo = {
+  get(key) {
+    return db.prepare('SELECT value FROM bot_state WHERE key = ?').get(key)?.value ?? null;
+  },
+
+  set(key, value) {
+    db.prepare(
+      'INSERT INTO bot_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    ).run(key, value);
+  },
+};
+
 module.exports = {
   studentsRepo,
   verifiedRepo,
   roleMapRepo,
   settingsRepo,
   komtingRepo,
+  warningsRepo,
+  stateRepo,
 };

@@ -13,10 +13,10 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('tambah')
-        .setDescription('Menambahkan / memperbarui satu data mahasiswa')
-        .addStringOption((o) => o.setName('nim').setDescription('NIM — HURUF KAPITAL').setRequired(true))
+        .setDescription('Tambah atau perbarui satu data mahasiswa')
+        .addStringOption((o) => o.setName('nim').setDescription('NIM, pakai HURUF KAPITAL').setRequired(true))
         .addStringOption((o) =>
-          o.setName('nama').setDescription('Nama Lengkap — Setiap Awal Kata Kapital').setRequired(true)
+          o.setName('nama').setDescription('Nama Lengkap, Setiap Awal Kata Kapital').setRequired(true)
         )
         .addStringOption((o) => o.setName('angkatan').setDescription('Contoh: 2024').setRequired(true))
         .addStringOption((o) =>
@@ -26,25 +26,25 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('hapus')
-        .setDescription('Menghapus data mahasiswa berdasarkan NIM')
+        .setDescription('Hapus data mahasiswa berdasarkan NIM')
         .addStringOption((o) => o.setName('nim').setDescription('NIM yang ingin dihapus').setRequired(true))
     )
     .addSubcommand((sub) =>
       sub
         .setName('cari')
-        .setDescription('Mencari data mahasiswa berdasarkan NIM')
+        .setDescription('Cari data mahasiswa berdasarkan NIM')
         .addStringOption((o) => o.setName('nim').setDescription('NIM yang dicari').setRequired(true))
     )
     .addSubcommand((sub) =>
       sub
         .setName('list')
-        .setDescription('Menampilkan daftar mahasiswa yang terdaftar')
+        .setDescription('Lihat daftar mahasiswa yang terdaftar')
         .addStringOption((o) => o.setName('angkatan').setDescription('Filter angkatan (opsional)').setRequired(false))
     )
     .addSubcommand((sub) =>
       sub
         .setName('import')
-        .setDescription('Impor data mahasiswa secara massal dari file CSV')
+        .setDescription('Impor banyak data mahasiswa sekaligus dari file CSV')
         .addAttachmentOption((o) =>
           o.setName('file').setDescription('File .csv dengan kolom: nim,nama_lengkap,angkatan,jabatan').setRequired(true)
         )
@@ -73,9 +73,9 @@ async function handleTambah(interaction) {
       embeds: [
         new EmbedBuilder()
           .setColor(COLORS.danger)
-          .setTitle('❌ Format Tidak Valid')
+          .setTitle('❌ Formatnya tidak valid')
           .setDescription(
-            'NIM harus HURUF KAPITAL semua, dan Nama harus memakai Kapital di setiap awal kata.'
+            'NIM harus HURUF KAPITAL semua, dan Nama harus pakai Kapital di setiap awal kata'
           ),
       ],
     });
@@ -88,7 +88,7 @@ async function handleTambah(interaction) {
     embeds: [
       new EmbedBuilder()
         .setColor(COLORS.success)
-        .setTitle('✅ Data Mahasiswa Tersimpan')
+        .setTitle('✅ Data mahasiswa tersimpan')
         .addFields(
           { name: 'NIM', value: nim, inline: true },
           { name: 'Nama', value: nama, inline: true },
@@ -117,7 +117,7 @@ async function handleHapus(interaction) {
     embeds: [
       new EmbedBuilder()
         .setColor(COLORS.success)
-        .setDescription(`🗑️ Data mahasiswa **${existing.nama_lengkap}** (\`${nim}\`) berhasil dihapus.`),
+        .setDescription(`🗑️ Data mahasiswa **${existing.nama_lengkap}** (\`${nim}\`) sudah dihapus`),
     ],
   });
 }
@@ -138,12 +138,12 @@ async function handleCari(interaction) {
     embeds: [
       new EmbedBuilder()
         .setColor(COLORS.info)
-        .setTitle('🔎 Data Ditemukan')
+        .setTitle('🔎 Datanya ketemu')
         .addFields(
           { name: 'NIM', value: student.nim, inline: true },
           { name: 'Nama', value: student.nama_lengkap, inline: true },
           { name: 'Angkatan', value: student.angkatan, inline: true },
-          { name: 'Jabatan', value: student.jabatan || '-', inline: true }
+          { name: 'Jabatan', value: student.jabatan || 'Tidak ada', inline: true }
         ),
     ],
   });
@@ -157,20 +157,19 @@ async function handleList(interaction) {
   if (students.length === 0) {
     return interaction.reply({
       ephemeral: true,
-      embeds: [new EmbedBuilder().setColor(COLORS.warning).setDescription('Tidak ada data mahasiswa yang cocok.')],
+      embeds: [new EmbedBuilder().setColor(COLORS.warning).setDescription('Tidak ada data mahasiswa yang cocok')],
     });
   }
 
-  const lines = students.map((s) => `\`${s.nim}\` — ${s.nama_lengkap} (${s.angkatan}${s.jabatan ? `, ${s.jabatan}` : ''})`);
+  const lines = students.map((s) => `\`${s.nim}\` • ${s.nama_lengkap} (${s.angkatan}${s.jabatan ? `, ${s.jabatan}` : ''})`);
 
   return interaction.reply({
     ephemeral: true,
     embeds: [
       new EmbedBuilder()
         .setColor(COLORS.info)
-        .setTitle(`📋 Daftar Mahasiswa${angkatan ? ` — Angkatan ${angkatan}` : ''}`)
-        .setDescription(lines.join('\n'))
-        .setFooter({ text: `Menampilkan ${students.length} dari total ${total} data` }),
+        .setTitle(`📋 Daftar mahasiswa${angkatan ? ` angkatan ${angkatan}` : ''}`)
+        .setDescription(`${lines.join('\n')}\n\n-# Menampilkan ${students.length} dari total ${total} data`),
     ],
   });
 }
@@ -180,7 +179,7 @@ async function handleImport(interaction) {
 
   const attachment = interaction.options.getAttachment('file');
   if (!attachment.name.toLowerCase().endsWith('.csv')) {
-    return interaction.editReply('❌ File harus berformat `.csv`.');
+    return interaction.editReply('❌ File-nya harus berformat `.csv`');
   }
 
   try {
@@ -195,15 +194,15 @@ async function handleImport(interaction) {
 
     const embed = new EmbedBuilder()
       .setColor(errors.length > 0 ? COLORS.warning : COLORS.success)
-      .setTitle('📥 Hasil Impor Data Mahasiswa')
+      .setTitle('📥 Hasil impor data mahasiswa')
       .addFields(
-        { name: 'Berhasil Diproses', value: `${imported} data`, inline: true },
-        { name: 'Baris Bermasalah', value: `${errors.length}`, inline: true }
+        { name: 'Berhasil diproses', value: `${imported} data`, inline: true },
+        { name: 'Baris bermasalah', value: `${errors.length}`, inline: true }
       );
 
     if (errors.length > 0) {
       embed.addFields({
-        name: 'Detail Masalah (maks. 10 ditampilkan)',
+        name: 'Detail masalah (maksimal 10 ditampilkan)',
         value: errors.slice(0, 10).join('\n'),
       });
     }

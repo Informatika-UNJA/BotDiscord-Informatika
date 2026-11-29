@@ -16,8 +16,21 @@ const COLORS = {
   leave: 0x99aab5,
 };
 
+// Footer standar di semua balasan bot. Embed: setFooter, teks biasa: baris "-# ..." di akhir.
+const FOOTER_TEXT = '© Muhammad Aziz Syah Dani 2026';
+
+// Palet preset warna pengumuman (/pengumuman ... warna)
+const ANNOUNCE_COLORS = {
+  info: COLORS.primary,
+  penting: COLORS.danger,
+  tugas: 0xf0b232,
+  event: 0x9b59b6,
+  sukses: COLORS.success,
+  peringatan: COLORS.warning,
+};
+
 const BRAND = {
-  serverName: 'Discord Informatika — Universitas Jambi',
+  serverName: 'Discord Informatika Universitas Jambi',
   footerText: 'Informatika UNJA',
 };
 
@@ -25,61 +38,61 @@ const BRAND = {
 //  PANEL VERIFIKASI (#verify)
 // ---------------------------------------------------------
 const VERIFY_PANEL = {
-  title: '📋 Verifikasi Keanggotaan — Informatika UNJA',
+  title: '📋 Verifikasi Anggota Informatika UNJA',
   description:
-    'Selamat datang! Untuk mendapatkan akses penuh serta role yang sesuai ' +
-    '(role angkatan serta kabinet, dan lainnya), setiap anggota **wajib** melakukan ' +
-    'verifikasi identitas akademik terlebih dahulu.\n\n' +
-    'Klik tombol **"Verifikasi Sekarang"** di bawah ini, lalu isi data sesuai ketentuan berikut:',
-  rulesFieldName: '📌 Ketentuan Pengisian Data',
+    'Halo, selamat datang! Biar dapat akses penuh dan role yang pas ' +
+    '(role angkatan, kabinet, dan lainnya), kamu **wajib** ' +
+    'verifikasi identitas akademik dulu\n\n' +
+    'Klik tombol **"Verifikasi Sekarang"** di bawah, lalu isi datamu sesuai ketentuan ini',
+  rulesFieldName: '📌 Ketentuan pengisian data',
   rulesFieldValue:
-    '**1.** Isi **Nama Lengkap** sesuai data akademik. Setiap awal kata **wajib** menggunakan **Huruf Kapital**.\n' +
+    '**1.** Isi **Nama Lengkap** sesuai data akademik, setiap awal kata **wajib** pakai **Huruf Kapital**\n' +
     '> Contoh: `Muhammad Aziz Syah Dani`\n\n' +
-    '**2.** Isi **NIM** (Nomor Induk Mahasiswa) menggunakan **HURUF KAPITAL** seluruhnya (tanpa spasi).\n' +
+    '**2.** Isi **NIM** (Nomor Induk Mahasiswa) pakai **HURUF KAPITAL** semua, tanpa spasi\n' +
     '> Contoh: `F1E323001`\n\n' +
-    '**3.** Pastikan Nama dan NIM **sama persis** dengan data yang terdaftar di sistem program studi.\n\n' +
-    '**4.** Satu NIM hanya dapat digunakan untuk **satu akun Discord**.\n\n' +
-    '⚠️ Data yang tidak sesuai format atau tidak cocok dengan basis data akan **ditolak secara otomatis**.',
+    '**3.** Nama dan NIM harus **sama persis** dengan data di sistem program studi\n\n' +
+    '**4.** Satu NIM cuma bisa dipakai untuk **satu akun Discord**\n\n' +
+    '⚠️ Data yang formatnya salah atau tidak cocok dengan database bakal **otomatis ditolak**',
   buttonLabel: 'Verifikasi Sekarang',
-  footer: 'Sistem Verifikasi Otomatis • Informatika UNJA',
+  footer: 'Verifikasi otomatis • Informatika UNJA',
 };
 
 const VERIFY_MODAL = {
-  title: 'Formulir Verifikasi Anggota',
-  namaLabel: 'Nama Lengkap (Contoh: Muhammad Rizky Pratama)',
+  title: 'Form Verifikasi Anggota',
+  namaLabel: 'Nama Lengkap (contoh: Muhammad Rizky Pratama)',
   namaPlaceholder: 'Muhammad Rizky Pratama',
-  nimLabel: 'NIM: Huruf Kapital Semua (Contoh: F1E323001)',
+  nimLabel: 'NIM, huruf kapital semua (contoh: F1E323001)',
   nimPlaceholder: 'F1E323001',
 };
 
 const VERIFY_RESULT = {
-  invalidFormatTitle: '❌ Format Data Tidak Sesuai',
+  invalidFormatTitle: '❌ Format datanya belum sesuai',
   invalidFormatDesc:
-    'Data yang kamu masukkan tidak memenuhi ketentuan penulisan.\n\n' +
-    '• **Nama Lengkap** hanya boleh berisi huruf, spasi, titik (.), tanda hubung (-), dan apostrof (contoh: `Muhammad Rizky Pratama`).\n' +
-    '• **NIM** harus ditulis dengan **HURUF KAPITAL** semua (contoh: `F1E323001`).\n\n' +
-    'Silakan klik tombol verifikasi kembali dan perbaiki data kamu.',
+    'Data yang kamu isi belum sesuai ketentuan penulisan\n\n' +
+    '• **Nama Lengkap** cuma boleh berisi huruf, spasi, titik (.), tanda hubung (-), dan apostrof (contoh: `Muhammad Rizky Pratama`)\n' +
+    '• **NIM** harus ditulis **HURUF KAPITAL** semua (contoh: `F1E323001`)\n\n' +
+    'Klik tombol verifikasi lagi, lalu perbaiki datanya ya',
 
-  notFoundTitle: '❌ Data Tidak Ditemukan',
+  notFoundTitle: '❌ Datanya tidak ditemukan',
   notFoundDesc:
-    'NIM yang kamu masukkan tidak ditemukan di basis data mahasiswa Informatika UNJA.\n' +
-    'Jika kamu yakin data kamu benar, silakan hubungi pengurus/admin server untuk pengecekan lebih lanjut.',
+    'NIM yang kamu isi tidak ada di database mahasiswa Informatika UNJA\n' +
+    'Kalau kamu yakin datanya benar, hubungi pengurus atau admin server supaya dicek',
 
-  mismatchTitle: '❌ Nama dan NIM Tidak Cocok',
+  mismatchTitle: '❌ Nama dan NIM tidak cocok',
   mismatchDesc:
-    'NIM ditemukan, tetapi Nama Lengkap yang kamu masukkan tidak sesuai dengan data yang terdaftar.\n' +
-    'Pastikan penulisan nama sama persis dengan data akademik kamu, lalu coba lagi.',
+    'NIM-nya ketemu, tapi Nama Lengkap yang kamu isi beda dengan data yang terdaftar\n' +
+    'Cek lagi penulisan namamu supaya sama persis dengan data akademik, lalu coba lagi',
 
-  alreadyVerifiedSelfTitle: 'ℹ️ Kamu Sudah Terverifikasi',
-  alreadyVerifiedSelfDesc: 'Akun Discord kamu sudah terverifikasi sebelumnya sebagai **{nama}** ({nim}).',
+  alreadyVerifiedSelfTitle: 'ℹ️ Kamu sudah terverifikasi',
+  alreadyVerifiedSelfDesc: 'Akun Discord kamu sudah terverifikasi sebagai **{nama}** ({nim})',
 
-  nimTakenTitle: '❌ NIM Sudah Digunakan',
+  nimTakenTitle: '❌ NIM sudah dipakai',
   nimTakenDesc:
-    'NIM ini sudah terverifikasi lebih dulu oleh akun Discord lain.\n' +
-    'Jika ini adalah kesalahan atau kamu berganti akun, silakan hubungi admin server.',
+    'NIM ini sudah lebih dulu dipakai verifikasi oleh akun Discord lain\n' +
+    'Kalau ini keliru atau kamu ganti akun, hubungi admin server ya',
 
-  successTitle: '✅ Verifikasi Berhasil!',
-  successDescBase: 'Selamat datang secara resmi, **{nama}**! Identitas kamu berhasil diverifikasi.',
+  successTitle: '✅ Verifikasi berhasil!',
+  successDescBase: 'Selamat datang secara resmi, **{nama}**! Identitas kamu sudah terverifikasi',
   successFooter: 'Terverifikasi otomatis oleh sistem Informatika UNJA',
 };
 
@@ -88,16 +101,16 @@ const VERIFY_RESULT = {
 // ---------------------------------------------------------
 const WELCOME = {
   title: 'Welcome to Informatika UNJA! 🎉',
-  field: 'Senang melihat kamu bergabung di sini. Semoga betah, kenalan dengan teman-teman baru, dan nikmati komunitasnya',
-  descriptionTemplate: 'Halo {member}, terima kasih sudah bergabung!',
-  footerTemplate: 'Anggota ke {count} • Informatika UNJA',
+  field: 'Senang lihat kamu gabung di sini. Semoga betah, cepat kenal teman-teman baru, dan nikmati komunitasnya',
+  descriptionTemplate: 'Halo {member}, makasih sudah gabung!',
+  footerTemplate: 'Anggota ke-{count} • Informatika UNJA',
 };
 
 const LEAVE = {
-  title: 'Goodbye, Thanks for staying by! 👋',
-  field: 'Terima kasih sudah menjadi bagian dari komunitas kami. Semoga sukses selalu di mana pun kamu berada!',
-  descriptionTemplate: '**{tag}** telah meninggalkan server. 👋',
-  footerTemplate: 'Kini berjumlah {count} anggota • Informatika UNJA',
+  title: 'Goodbye, thanks for stopping by! 👋',
+  field: 'Makasih sudah jadi bagian dari komunitas kami. Sukses terus di mana pun kamu berada!',
+  descriptionTemplate: '**{tag}** sudah keluar dari server 👋',
+  footerTemplate: 'Sekarang ada {count} anggota • Informatika UNJA',
 };
 
 // ---------------------------------------------------------
@@ -109,31 +122,31 @@ const KOMTING = {
   // Dua voice channel ini SELALU dibuat di setiap sesi, di luar jumlah "Ruang" yang diinput admin.
   fixedMainChannelName: 'Pemilihan Komting & Wakomting',
   fixedWaitingRoomName: 'Ruang Tunggu',
-  successTitle: '✅ Voice Channel Pemilihan Komting Siap',
+  successTitle: '✅ Voice channel pemilihan komting siap',
   successDescTemplate:
-    'Berhasil membuat **{total} voice channel** untuk **{label}** ' +
-    '({jumlah} ruang pemilihan + 2 channel tetap).\n' +
-    'Hanya anggota dengan akses yang ditentukan yang dapat melihat & bergabung ke channel ini.',
-  closeSuccessTitle: '🗑️ Sesi Pemilihan Komting Ditutup',
-  closeSuccessDesc: 'Seluruh voice channel & kategori pada sesi ini telah dihapus.',
-  noSessionTitle: 'ℹ️ Tidak Ada Sesi Aktif',
-  noSessionDesc: 'Tidak ditemukan sesi pemilihan komting yang masih terbuka di server ini.',
+    'Berhasil bikin **{total} voice channel** untuk **{label}** ' +
+    '({jumlah} ruang pemilihan + 2 channel tetap)\n' +
+    'Cuma anggota dengan akses yang ditentukan yang bisa lihat dan masuk ke channel ini',
+  closeSuccessTitle: '🗑️ Sesi pemilihan komting ditutup',
+  closeSuccessDesc: 'Semua voice channel dan kategori di sesi ini sudah dihapus',
+  noSessionTitle: 'ℹ️ Tidak ada sesi aktif',
+  noSessionDesc: 'Belum ada sesi pemilihan komting yang masih terbuka di server ini',
 };
 
 // ---------------------------------------------------------
 //  PENGUMUMAN (announcement & polling)
 // ---------------------------------------------------------
 const ANNOUNCEMENT = {
-  authorName: 'Informatika - Universitas Jambi',
-  footerText: 'Pusat Informasi Informatika Universitas Jambi',
-  fieldName: '📢 Pengumuman',
+  authorName: 'Informatika Universitas Jambi',
   color: COLORS.primary,
-  // Emoji default untuk opsi polling 1-5, tampil ala pilihan ganda ujian ✨
-  pollDefaultEmojis: ['🇦', '🇧', '🇨', '🇩', '🇪'],
+  // Emoji default untuk opsi polling 1-10, tampil ala pilihan ganda ujian ✨
+  pollDefaultEmojis: ['🇦', '🇧', '🇨', '🇩', '🇪', '🇫', '🇬', '🇭', '🇮', '🇯'],
 };
 
 module.exports = {
   COLORS,
+  FOOTER_TEXT,
+  ANNOUNCE_COLORS,
   BRAND,
   VERIFY_PANEL,
   VERIFY_MODAL,

@@ -1,335 +1,385 @@
-# 🤖 Bot Discord Informatika — Universitas Jambi
+# Bot Discord Informatika UNJA
 
-Bot Discord full-stack untuk server **Informatika Universitas Jambi**, dibangun dengan [discord.js v14](https://discord.js.org/) dan database **SQLite**. Bot ini menangani tiga kebutuhan inti server:
+Bot Discord untuk server Informatika Universitas Jambi. Dibuat dengan [discord.js v14](https://discord.js.org/) dan database SQLite.
 
-1. **Verifikasi Mahasiswa** — anggota memverifikasi identitas (Nama & NIM) lewat form modal Discord, dicocokkan ke basis data mahasiswa, lalu otomatis diberi role sesuai angkatan/jabatan.
-2. **Pemilihan Komting** — admin (`ADMIN IF`) membuat voice channel privat secara instan untuk sesi pemilihan komting, lengkap dengan pengaturan hak akses.
-3. **Auto Welcomer & Leaver** — embed selamat datang & perpisahan yang estetik ketika anggota bergabung/keluar, di satu channel yang sama.
+Isinya:
 
-Seluruh teks yang ditampilkan bot (aturan verifikasi, pesan welcome, dsb) dikumpulkan di satu file (`src/config/messages.js`) supaya mudah kamu ubah sendiri tanpa menyentuh logika program.
+* Verifikasi mahasiswa lewat form (Nama dan NIM dicocokkan ke database), lalu role angkatan atau jabatan diberikan otomatis
+* Pemilihan komting: admin bisa bikin voice channel privat dalam sekali perintah
+* Pesan welcome dan leave otomatis
+* Pengumuman bergaya embed (pakai preview dan template) dan polling native Discord
+* Command moderasi: mute, kick, ban, warn, purge, lock, dan lainnya
+* 10 game dan hiburan untuk komunitas
+* `/video` untuk mengubah link TikTok, YouTube, atau Instagram jadi video di Discord
+* Status bot yang berganti-ganti, plus `/help` yang menyusun daftar command sendiri
 
----
+Hampir semua teks bot ada di folder `src/config`, jadi kata-katanya bisa diganti tanpa menyentuh logika program.
 
-## 📁 Struktur Project
+## Struktur folder
 
 ```
-discord-bot-if-unja/
+├── assets/
+│   └── help-banner.png        # gambar di bawah /help (boleh diganti)
 ├── src/
-│   ├── index.js                 # Entry point bot
-│   ├── deploy-commands.js       # Script pendaftaran slash command
+│   ├── index.js               # titik masuk bot
+│   ├── deploy-commands.js     # daftarkan slash command ke Discord
 │   ├── config/
-│   │   ├── config.js            # Loader environment variable (.env)
-│   │   └── messages.js          # ✏️ SEMUA teks & warna embed — edit di sini
-│   ├── database/
-│   │   ├── db.js                # Koneksi & migrasi SQLite
-│   │   └── repositories.js      # Query database (students, verified, role mapping, dst)
-│   ├── utils/
-│   │   ├── validators.js        # Validasi format Nama & NIM
-│   │   ├── permissions.js       # Cek role ADMIN IF
-│   │   ├── embeds.js            # Builder embed reusable
-│   │   ├── csv.js                # Parser CSV import mahasiswa
-│   │   └── logger.js
-│   ├── handlers/
-│   │   ├── commandHandler.js    # Loader semua command
-│   │   └── verifyHandler.js     # Logika inti verifikasi (panel, modal, pencocokan DB)
-│   ├── commands/
-│   │   ├── verifikasi/          # /verifikasi setup, /verify
-│   │   ├── mahasiswa/           # /mahasiswa tambah|hapus|cari|list|import
-│   │   ├── role/                # /role-mapping set|hapus|list
-│   │   ├── pengaturan/          # /pengaturan welcome-channel|verified-role|admin-role|lihat
-│   │   ├── komting/             # /komting setup|tutup|list
-│   │   └── umum/                # /ping
-│   └── events/
-│       ├── ready.js
-│       ├── interactionCreate.js
-│       ├── guildMemberAdd.js
-│       └── guildMemberRemove.js
-├── data/
-│   ├── bot.sqlite               # (dibuat otomatis saat pertama kali dijalankan)
-│   └── students.sample.csv      # Contoh format import data mahasiswa
-├── Dockerfile / docker-compose.yml
+│   │   ├── config.js          # baca .env
+│   │   ├── messages.js        # teks verifikasi, welcome, komting, warna, footer
+│   │   ├── status.js          # daftar teks status bot
+│   │   ├── fun.js             # soal trivia, kuis kode, 8ball, wyr, alasan
+│   │   └── gifs.js            # GIF untuk pesan kick dan ban
+│   ├── database/              # koneksi SQLite dan query
+│   ├── utils/                 # helper (embed, izin admin, moderasi, video, game, status)
+│   ├── handlers/              # loader command dan logika verifikasi
+│   ├── events/                # ready, interactionCreate, welcome, leave
+│   └── commands/              # satu folder = satu kategori di /help
+│       ├── umum/              # /help, /ping
+│       ├── fun/               # 10 command fun
+│       ├── video/             # /video
+│       ├── moderasi/          # 14 command moderasi
+│       ├── pengumuman/        # /pengumuman
+│       ├── status/            # /status
+│       ├── verifikasi/        # /verifikasi, /verify
+│       ├── mahasiswa/         # /mahasiswa
+│       ├── role/              # /role-mapping
+│       ├── pengaturan/        # /pengaturan
+│       └── komting/           # /komting
+├── test/                      # test otomatis (npm test)
+├── data/                      # bot.sqlite dibuat otomatis di sini
 ├── .env.example
 └── package.json
 ```
 
----
+## Cara pasang
 
-## 🧠 Alur Kerja Verifikasi
+### 1. Yang perlu disiapkan
 
-```mermaid
-flowchart TD
-    A[Admin jalankan /verifikasi setup di #verify] --> B[Bot kirim panel embed + tombol Verifikasi Sekarang]
-    B --> C[Mahasiswa klik tombol]
-    C --> D[Modal muncul: Nama Lengkap & NIM]
-    D --> E{Format valid?<br/>Nama: Kapital tiap kata<br/>NIM: KAPITAL semua}
-    E -- Tidak --> F[❌ Ditolak: perbaiki format]
-    E -- Ya --> G{NIM ada di database?}
-    G -- Tidak --> H[❌ Ditolak: data tidak ditemukan]
-    G -- Ya --> I{Nama cocok dengan data?}
-    I -- Tidak --> J[❌ Ditolak: nama & NIM tidak cocok]
-    I -- Ya --> K{NIM sudah dipakai akun lain?}
-    K -- Ya --> L[❌ Ditolak: NIM sudah diklaim]
-    K -- Tidak --> M[✅ Role angkatan/jabatan + role dasar diberikan]
-    M --> N[Data verifikasi disimpan ke SQLite]
-```
+* Node.js 22 atau lebih baru
+* Aplikasi bot di [Discord Developer Portal](https://discord.com/developers/applications)
 
-Bot **tidak** menebak role dari format NIM — setiap mahasiswa didaftarkan manual/impor CSV oleh admin ke database beserta kolom `angkatan` dan `jabatan` (opsional), sehingga akurat 100% sesuai data program studi, bukan asumsi pola NIM.
+### 2. Atur aplikasi bot
 
----
-
-## 🚀 Instalasi & Menjalankan Bot
-
-### 1. Prasyarat
-- [Node.js](https://nodejs.org/) v18.17 atau lebih baru
-- Akun Discord Developer — buat aplikasi bot di [Discord Developer Portal](https://discord.com/developers/applications)
-
-### 2. Buat & Konfigurasi Aplikasi Bot
-1. Buka **Discord Developer Portal** → **New Application**.
-2. Masuk tab **Bot** → klik **Reset Token** untuk mendapatkan `DISCORD_TOKEN`.
-3. Pada tab **Bot**, di bagian **Privileged Gateway Intents**, aktifkan:
-   - ✅ **Server Members Intent** (wajib — dipakai untuk auto welcomer/leaver & pemberian role)
-4. Catat **Application ID** di tab **General Information** sebagai `CLIENT_ID`.
-5. Undang bot ke server dengan URL berikut (ganti `CLIENT_ID`):
+1. Buka Developer Portal, klik New Application
+2. Di tab Bot, klik Reset Token. Itu `DISCORD_TOKEN` kamu
+3. Masih di tab Bot, bagian Privileged Gateway Intents, nyalakan **Server Members Intent** (dipakai welcome, leave, dan pemberian role). Presence Intent tidak perlu
+4. Catat Application ID di tab General Information sebagai `CLIENT_ID`
+5. Undang bot ke server pakai link ini (ganti `CLIENT_ID`):
    ```
    https://discord.com/api/oauth2/authorize?client_id=CLIENT_ID&permissions=268561552&scope=bot%20applications.commands
    ```
-   Permission di atas mencakup: Manage Roles, Manage Channels, Manage Nicknames, Send Messages, Embed Links, Connect.
+   Permission itu mencakup Manage Roles, Manage Channels, Manage Nicknames, Send Messages, Embed Links, dan Connect. Untuk command moderasi, tambahkan juga Kick Members, Ban Members, Moderate Members (timeout), Manage Messages, dan Read Message History lewat Server Settings > Roles > role bot
 
-### 3. Clone / Salin Project & Install Dependency
+### 3. Install dan isi .env
+
 ```bash
-cd discord-bot-if-unja
 npm install
-```
-
-### 4. Konfigurasi Environment
-```bash
 cp .env.example .env
 ```
-Isi `.env`:
-```env
-DISCORD_TOKEN=isi_token_bot_kamu
-CLIENT_ID=isi_application_id
-GUILD_ID=isi_id_server_discord_kamu   # aktifkan Developer Mode di Discord untuk copy ID
-ADMIN_ROLE_ID=                        # opsional, isi ID role "ADMIN IF" (lihat catatan di bawah)
-VERIFIED_ROLE_ID=                     # opsional, bisa diatur belakangan lewat command
-NETRAL_ROLE_ID=                       # opsional, ID role "Netral" yang dicabut setelah verifikasi (fallback: role bernama "Netral")
-DATABASE_PATH=./data/bot.sqlite
-```
 
-> ⚠️ **Catatan penting soal role admin:** Perintah `/mahasiswa`, `/role-mapping`, `/pengaturan`, dan `/komting` hanya bisa dijalankan anggota dengan role **`ADMIN IF`**. Kamu bisa mengisi `ADMIN_ROLE_ID` di `.env`, **atau** cukup pastikan ada role bernama persis `ADMIN IF` di server — bot akan otomatis mendeteksinya sebagai fallback. ID lebih diprioritaskan & lebih aman (nama role bisa berubah, ID tidak).
-
-> 🧹 **Role Netral:** setelah verifikasi berhasil dan role baru sudah diberikan, bot otomatis **mencabut role `Netral`** dari anggota tersebut. Role dicari lewat `NETRAL_ROLE_ID` di `.env`, atau otomatis lewat nama role persis `Netral` kalau ID dikosongkan. Pastikan role bot berada **di atas** role `Netral` di *Server Settings → Roles*.
-
-### 5. Deploy Slash Command
-```bash
-npm run deploy          # daftar instan ke 1 server (pakai GUILD_ID) — cocok untuk development
-npm run deploy:global   # daftar global ke semua server bot terpasang (perlu ~1 jam untuk tampil)
-```
-
-### 6. Jalankan Bot
-```bash
-npm start
-# atau untuk development (auto-restart saat file berubah):
-npm run dev
-```
-
-### Alternatif: Menjalankan via Docker
-```bash
-docker compose up -d --build
-```
-Database SQLite otomatis tersimpan persisten di folder `./data` lewat volume mount.
-
----
-
-## 🛠️ Panduan Penggunaan Command
-
-### 1️⃣ Verifikasi Mahasiswa
-
-| Command | Akses | Deskripsi |
+| Variabel | Wajib | Isinya |
 |---|---|---|
-| `/verifikasi setup [channel]` | ADMIN IF | Memasang panel embed + tombol verifikasi di channel `#verify` (atau channel yang dipilih) |
-| `/verifikasi hapus [user] [nim] [cabut_role]` | ADMIN IF | **Melepas** status verifikasi seorang anggota — akun Discord tersebut jadi belum-terverifikasi lagi |
-| `/verify` | Semua anggota | Alternatif cepat membuka form verifikasi tanpa lewat panel |
+| `DISCORD_TOKEN` | ya | Token bot |
+| `CLIENT_ID` | ya | Application ID |
+| `GUILD_ID` | disarankan | ID server, supaya command langsung muncul |
+| `ADMIN_ROLE_ID` | tidak | ID role ADMIN IF (lihat bagian akses admin) |
+| `VERIFIED_ROLE_ID` | tidak | Role dasar setelah verifikasi, bisa juga lewat `/pengaturan verified-role` |
+| `NETRAL_ROLE_ID` | tidak | Role yang dicabut setelah verifikasi. Kosong = cari role bernama "Netral" |
+| `DATABASE_PATH` | tidak | Default `./data/bot.sqlite` |
+| `MOD_LOG_CHANNEL_ID` | tidak | Channel log moderasi. Kosong = tanpa log |
+| `STATUS_INTERVAL_SECONDS` | tidak | Jeda ganti status, default 30, minimal 15 |
+| `COUNTDOWN_DATE` | tidak | Tanggal hitung mundur di status, format `2026-12-15` |
+| `COUNTDOWN_LABEL` | tidak | Nama acaranya, default `UAS` |
+| `HIMPUNAN_URL` | tidak | Link website himpunan di `/help`, default `https://hmifunja.my.id` |
+| `YTDLP_PATH` | tidak | Lokasi file yt-dlp untuk `/video`, default `yt-dlp` |
+| `VIDEO_MAX_DURATION_SECONDS` | tidak | Durasi maksimal video, default 180 |
+| `VIDEO_COOLDOWN_SECONDS` | tidak | Jeda antar `/video` per orang, default 60 |
+| `VIDEO_MAX_CONCURRENT` | tidak | Unduhan bersamaan, 1 atau 2, default 1 |
+| `VIDEO_TIMEOUT_SECONDS` | tidak | Batas waktu satu unduhan, 30 sampai 240, default 240 |
 
-**Soal `/verifikasi hapus` — kapan dipakai:**
-Kalau ada anggota yang sudah terverifikasi (NIM & nama sudah ke-link ke akun Discord-nya) lalu menghubungi kamu sebagai admin untuk minta di-*unlink* — misalnya salah pencet saat verifikasi, ganti akun Discord, atau NIM-nya perlu dipindah ke akun lain — pakai command ini:
+### 4. Daftarkan command dan jalankan
 
+```bash
+npm run deploy    # daftarkan command ke server GUILD_ID (langsung muncul)
+npm start
 ```
-/verifikasi hapus user:@NamaDiscord
-```
-atau kalau orangnya sudah tidak ada di server / kamu cuma tahu NIM-nya:
-```
-/verifikasi hapus nim:G1A024001
-```
 
-Yang terjadi setelah command ini dijalankan:
-- Baris di tabel `verified_members` (link akun Discord ↔ NIM) **dihapus**.
-- Role yang tadinya diberikan otomatis (role terverifikasi, role angkatan, role jabatan) **ikut dicabut** dari member tersebut — kalau opsi `cabut_role` dibiarkan default (`true`) dan membernya masih ada di server.
-- **Data mahasiswa di tabel `students` TIDAK ikut terhapus.** NIM & nama tetap ada di database, jadi orang tersebut (dari akun Discord manapun) bisa melakukan `/verify` ulang kapan saja dan ter-link ke NIM itu lagi dari awal.
+`npm run deploy` cuma mengirim daftar command ke Discord lewat REST, tidak menyalakan bot. Jadi aman dijalankan dari laptop walaupun bot yang asli sedang jalan di hosting. Jalankan ulang setiap kali ada command atau opsi yang berubah.
 
-> 💡 Bedanya dengan `/mahasiswa hapus nim:...`: command itu menghapus **data mahasiswanya sekalian** dari database (baris di `students`), yang otomatis ikut menghapus link verifikasinya juga (lewat `ON DELETE CASCADE`) — tapi NIM itu jadi tidak bisa dipakai verifikasi lagi sampai kamu tambahkan datanya kembali. Pakai `/mahasiswa hapus` hanya kalau memang datanya sudah tidak valid lagi (misal NIM salah input, mahasiswa DO, dsb), bukan sekadar untuk unlink akun.
+Alternatif lewat Docker: `docker compose up -d --build`. Database tersimpan di folder `./data`.
 
-**Langkah setup pertama kali:**
-1. Tambahkan dulu data mahasiswa ke database (lihat bagian *Kelola Data Mahasiswa* di bawah).
-2. Hubungkan setiap angkatan (dan jabatan seperti "Kabinet") ke role Discord lewat `/role-mapping set`.
-3. (Opsional) Atur role dasar yang otomatis diberikan ke semua orang yang lolos verifikasi: `/pengaturan verified-role`.
-4. Jalankan `/verifikasi setup` di channel `#verify`.
+## Akses admin
 
-Contoh pesan yang akan tampil di `#verify` (bisa kamu ubah kata-katanya di `src/config/messages.js` → `VERIFY_PANEL`):
+Command admin bisa dipakai oleh:
 
-> **📋 Verifikasi Keanggotaan — Informatika UNJA**
-> Selamat datang! Untuk mendapatkan akses penuh serta role yang sesuai...
->
-> **📌 Ketentuan Pengisian Data**
-> 1. Isi **Nama Lengkap** sesuai data akademik. Setiap awal kata **wajib** Huruf Kapital.
-> 2. Isi **NIM** menggunakan **HURUF KAPITAL** semua.
-> 3. Nama & NIM harus sama persis dengan data program studi.
-> 4. Satu NIM hanya untuk satu akun Discord.
->
-> `[ ✅ Verifikasi Sekarang ]`
+* owner server
+* member yang punya permission Administrator
+* member yang punya role ADMIN IF. Role ini dicari berurutan dari `/pengaturan admin-role`, lalu `ADMIN_ROLE_ID` di `.env`, lalu role yang namanya persis `ADMIN IF`
 
-### 2️⃣ Kelola Data Mahasiswa
+Cek ini ada di satu tempat (`src/utils/permissions.js`) dan dipakai semua command admin, lama dan baru. Command lama (`/mahasiswa`, `/komting`, `/pengumuman`, `/role-mapping`, `/pengaturan`, `/verifikasi`) masih memakai default permission Discord seperti sebelumnya, jadi pemegang ADMIN IF yang tidak punya izin seperti Manage Roles mungkin tidak melihat command itu di menu. Kalau perlu, atur di Server Settings > Integrations > nama bot. Command baru tidak memakai default permission, jadi pemegang ADMIN IF tetap bisa memakainya.
 
-| Command | Deskripsi |
+## Daftar command
+
+`/help` menampilkan daftar ini langsung di Discord, dan bagian admin hanya muncul untuk admin.
+
+### Umum
+
+| Command | Fungsi |
 |---|---|
-| `/mahasiswa tambah nim nama angkatan [jabatan]` | Tambah/update satu data mahasiswa |
-| `/mahasiswa hapus nim` | Hapus satu data |
-| `/mahasiswa cari nim` | Cek data berdasarkan NIM |
-| `/mahasiswa list [angkatan]` | Lihat daftar data (bisa difilter per angkatan) |
-| `/mahasiswa import file:<csv>` | **Impor massal** dari file `.csv` |
+| `/help` | Daftar command yang bisa kamu pakai |
+| `/ping` | Cek bot masih hidup dan kecepatan responsnya |
+| `/verify` | Buka form verifikasi mahasiswa |
 
-Format CSV untuk `/mahasiswa import` (lihat contoh di `data/students.sample.csv`):
+### Fun
+
+| Command | Fungsi |
+|---|---|
+| `/8ball pertanyaan` | Bola ajaib menjawab pertanyaanmu, ada tombol tanya lagi |
+| `/coinflip [tebakan]` | Lempar koin, boleh sambil menebak |
+| `/roll [dadu]` | Lempar dadu, contoh `2d6` atau `d20` |
+| `/rps [lawan]` | Batu gunting kertas lawan bot, atau tantang member (harus diterima dulu) |
+| `/tictactoe lawan` | Tic tac toe lawan member, giliran lewat tombol |
+| `/trivia` | Kuis pengetahuan umum dan teknologi, 20 detik |
+| `/tebakangka` | Tebak angka 1 sampai 100 dalam 7 kesempatan |
+| `/wyr` | Would you rather, semua orang bisa voting selama 1 menit |
+| `/tebakoutput` | Kuis coding: tebak output kode JavaScript atau Python |
+| `/alasan` | Generator alasan kocak telat kumpul tugas |
+
+Setiap command punya cooldown per orang. Tombol hanya bisa ditekan pemain yang terlibat, dan dimatikan saat game selesai atau waktunya habis. Skor tidak disimpan. Kalau bot restart di tengah game, tombol lama akan dibalas dengan pesan untuk mulai lagi.
+
+### Video
+
+| Command | Fungsi |
+|---|---|
+| `/video` | Muncul form untuk menempel link TikTok, YouTube (termasuk Shorts), atau Instagram (Reels dan post). Bot mengunduh lalu mengirim videonya sebagai lampiran |
+
+Penjelasan lengkapnya ada di bagian `/video` di bawah.
+
+### Moderasi (admin)
+
+| Command | Fungsi |
+|---|---|
+| `/mute user durasi [alasan]` | Timeout bawaan Discord. Durasi seperti `10m`, `2h`, `1d`, `1h30m`, maksimal 28 hari |
+| `/unmute user [alasan]` | Cabut timeout |
+| `/kick user [alasan]` | Keluarkan member, DM dulu ke orangnya plus GIF |
+| `/ban user [alasan] [hapus_pesan]` | Ban user, tetap bisa walau orangnya sudah keluar |
+| `/unban user_id [alasan]` | Cabut ban pakai ID user |
+| `/warn user alasan` | Beri peringatan tercatat |
+| `/warnings user` | Lihat riwayat peringatan (10 terbaru) |
+| `/clearwarns user [alasan]` | Hapus semua peringatan user |
+| `/purge jumlah [alasan]` | Hapus 1 sampai 100 pesan terakhir. Discord cuma mengizinkan pesan di bawah 14 hari |
+| `/slowmode durasi [channel] [alasan]` | Atur jeda kirim pesan, maksimal 6 jam. `0` atau `off` untuk mematikan |
+| `/lock [channel] [alasan]` | Kunci channel untuk member biasa |
+| `/unlock [channel] [alasan]` | Buka lagi channel yang dikunci |
+| `/nick user [nama] [alasan]` | Ganti atau reset nickname |
+| `/role tambah` atau `/role cabut` | Tambah atau cabut role member |
+
+Aturan yang selalu dicek:
+
+* Target tidak boleh diri sendiri, bot ini, atau owner server
+* Role tertinggi pemakai dan role bot harus di atas target (owner server dikecualikan untuk sisi pemakai)
+* Izin bot dicek dulu sebelum aksi jalan
+* Member yang punya Administrator tidak bisa di-timeout, dan bot akan bilang begitu
+* `/role` menolak role yang posisinya sama atau di atas role tertinggi pemakai atau bot, role @everyone, role milik integrasi, dan role yang punya izin yang tidak dimiliki pemakainya. Jadi command ini tidak bisa dipakai menaikkan hak akses sendiri
+
+Alasan ikut tercatat di audit log Discord bersama nama moderatornya. Kalau `MOD_LOG_CHANNEL_ID` diisi, setiap aksi juga dikirim ke channel itu.
+
+GIF untuk kick dan ban diambil acak dari `src/config/gifs.js`. Untuk mengganti, buka GIF di giphy.com, klik Share, Copy GIF Link, lalu tempel di file itu.
+
+### Pengumuman dan polling (admin)
+
+| Command | Fungsi |
+|---|---|
+| `/pengumuman kirim` | Pengumuman bergaya embed |
+| `/pengumuman template jenis` | Tulis pengumuman lewat form: Info, Penting, Tugas/Deadline, atau Event |
+| `/pengumuman polling` | Polling native Discord, 2 sampai 10 opsi |
+
+Opsi `/pengumuman kirim` yang lama masih ada dan jalan seperti biasa (`judul`, `pesan`, `channel`, `gambar`, `tag_everyone`). Opsi tambahannya semua opsional:
+
+* `warna` (preset info, penting, tugas, event, sukses, peringatan) atau `warna_hex` seperti `#5865F2`
+* `thumbnail` untuk gambar kecil di pojok, `gambar` jadi banner di bawah
+* `mention_role` supaya cuma role itu yang kena ping. `@everyone` hanya kena kalau `tag_everyone` diisi `true`
+* `tombol_label` dan `tombol_url` untuk tombol link
+* `preview` (default `true`): bot menampilkan preview yang hanya terlihat olehmu, dengan tombol Kirim dan Batal. Isi `false` kalau mau langsung kirim seperti dulu
+
+Isi pesan boleh pakai markdown. Ketik `\n` untuk baris baru, atau pakai `/pengumuman template` yang form-nya bisa multi baris. Template Tugas punya kolom mata kuliah, deadline, dan link. Template Event punya kolom tanggal, tempat, dan link.
+
+Polling tetap memakai poll native Discord. Hasil live (bar, persen, total suara), ganti pilihan, dan penutupan otomatis diurus Discord, jadi tetap jalan walaupun bot restart. Di bawah polling ada tombol Tutup polling yang hanya bisa dipakai pembuatnya atau admin. Setelah polling selesai, Discord sendiri yang memposting rekap hasilnya. `durasi_jam` default 24 jam, maksimal 720 jam.
+
+Supaya tag `@everyone` atau role benar-benar mengirim notifikasi, bot perlu izin Mention @everyone, @here, and All Roles.
+
+### Status (admin)
+
+| Command | Fungsi |
+|---|---|
+| `/status mode` | Ganti mode bot: Online, Idle, atau Do Not Disturb. Tetap dipakai walau bot restart |
+
+Teks status berganti tiap 30 detik (bisa diatur lewat `STATUS_INTERVAL_SECONDS`). Urutannya ada di `src/config/status.js`:
+
+1. Informatika UNJA | Since 2023
+2. Watching {count_user} online!
+3. Informatika on top!
+4. Don't forget
+5. to finish your
+6. Assignments!
+
+Setelah itu ada jumlah anggota, sapaan sesuai jam WIB, hitung mundur ke `COUNTDOWN_DATE`, "Coba /command" acak, lama bot menyala, dan tips singkat. Mau tambah teks? Tambah baris di `texts`. Placeholder yang tersedia dijelaskan di bagian atas file itu.
+
+Status memakai tipe Custom, jadi teksnya tampil apa adanya tanpa tambahan "Watching" di depan. `{count_user}` diambil dari angka perkiraan member online yang disediakan Discord (`approximate_presence_count`). Cara ini tidak butuh Presence Intent. Angkanya diperbarui tiap 5 menit, bukan tiap ganti status.
+
+### Verifikasi, data mahasiswa, komting, pengaturan
+
+| Command | Akses | Fungsi |
+|---|---|---|
+| `/verifikasi setup [channel]` | admin | Pasang panel verifikasi dengan tombol |
+| `/verifikasi hapus [user] [nim] [cabut_role]` | admin | Lepas status verifikasi seseorang |
+| `/mahasiswa tambah, hapus, cari, list, import` | admin | Kelola data mahasiswa |
+| `/role-mapping set, hapus, list` | admin | Hubungkan angkatan atau jabatan dengan role |
+| `/komting setup, tutup, list` | admin | Voice channel pemilihan komting |
+| `/pengaturan welcome-channel, verified-role, admin-role, lihat` | admin | Pengaturan umum |
+
+## Alur verifikasi
+
+```mermaid
+flowchart TD
+    A[Admin jalankan /verifikasi setup di #verify] --> B[Bot kirim panel + tombol Verifikasi Sekarang]
+    B --> C[Mahasiswa klik tombol]
+    C --> D[Form muncul: Nama Lengkap dan NIM]
+    D --> E{Format valid?}
+    E -- Tidak --> F[Ditolak: perbaiki format]
+    E -- Ya --> G{NIM ada di database?}
+    G -- Tidak --> H[Ditolak: data tidak ditemukan]
+    G -- Ya --> I{Nama cocok?}
+    I -- Tidak --> J[Ditolak: nama dan NIM tidak cocok]
+    I -- Ya --> K{NIM sudah dipakai akun lain?}
+    K -- Ya --> L[Ditolak: NIM sudah dipakai]
+    K -- Tidak --> M[Role angkatan, jabatan, dan role dasar diberikan]
+    M --> N[Data verifikasi disimpan]
+```
+
+Bot tidak menebak role dari pola NIM. Setiap mahasiswa didaftarkan admin ke database (manual atau impor CSV) lengkap dengan angkatan dan jabatan, jadi role-nya sesuai data program studi.
+
+Langkah pertama kali:
+
+1. Masukkan data mahasiswa (`/mahasiswa tambah` atau `/mahasiswa import`)
+2. Hubungkan tiap angkatan dan jabatan ke role lewat `/role-mapping set`
+3. Opsional: atur role dasar untuk semua yang lolos verifikasi lewat `/pengaturan verified-role`
+4. Jalankan `/verifikasi setup` di channel #verify
+
+Setelah verifikasi berhasil, role Netral otomatis dicabut. Pastikan role bot ada di atas role Netral di Server Settings > Roles.
+
+`/verifikasi hapus` dipakai kalau ada anggota yang minta akun Discord-nya dilepas dari NIM, misalnya ganti akun. Data di tabel `verified_members` dihapus dan role hasil verifikasi ikut dicabut (kalau `cabut_role` dibiarkan `true` dan orangnya masih di server). Data mahasiswanya tetap ada, jadi orang itu bisa verifikasi ulang kapan saja. Bedanya dengan `/mahasiswa hapus`: command itu menghapus data mahasiswanya juga, jadi NIM tersebut tidak bisa dipakai verifikasi sampai datanya ditambahkan lagi.
+
+Format CSV untuk `/mahasiswa import`:
+
 ```csv
 nim,nama_lengkap,angkatan,jabatan
 G1A024001,Ahmad Fadillah,2024,
 G1A024002,Siti Nur Aisyah,2024,Kabinet
-G1A023015,Bagus Setiawan,2023,
 ```
-- Kolom `jabatan` boleh dikosongkan.
-- Baris dengan NIM yang sudah ada akan **diperbarui** (bukan duplikat).
 
-### 3️⃣ Role Mapping (Angkatan/Jabatan → Role Discord)
+Kolom `jabatan` boleh kosong. NIM yang sudah ada akan diperbarui, tidak dobel.
 
-| Command | Deskripsi |
-|---|---|
-| `/role-mapping set jenis:Angkatan nilai:2024 role:@Angkatan24` | Semua mahasiswa angkatan 2024 otomatis dapat role `@Angkatan24` saat verifikasi |
-| `/role-mapping set jenis:Jabatan nilai:Kabinet role:@Kabinet` | Mahasiswa dengan kolom `jabatan = Kabinet` dapat role tambahan `@Kabinet` |
-| `/role-mapping list` | Lihat seluruh mapping aktif |
-| `/role-mapping hapus jenis:... nilai:...` | Hapus satu mapping |
-
-### 4️⃣ Pemilihan Komting
+### Komting
 
 ```
 /komting setup jumlah:3 akses:@Angkatan24 label:"Pemilihan Komting 2024"
 ```
-- **`jumlah`** — berapa voice channel **bernomor** yang dibuat (1–20), di luar 2 channel tetap di bawah.
-- **`akses`** — role yang boleh melihat & join channel (misalnya role angkatan yang sedang memilih).
-- **`label`** *(opsional)* — nama sesi, dipakai sebagai nama kategori.
-- **`tambahan`** *(opsional)* — mention/ID anggota lain (misalnya panitia) yang juga diberi akses, contoh: `@Panitia1 @Panitia2`.
-- **`terlihat`** *(opsional, default `false`)* — jika `true`, channel tetap kelihatan di daftar tapi hanya yang berhak yang bisa connect. Default-nya channel disembunyikan total dari yang tidak berhak.
 
-Bot otomatis membuat 1 **kategori** berisi:
-1. 🔒 **Pemilihan Komting & Wakomting** — channel tetap, selalu dibuat di setiap sesi (nama ini bisa diubah di `KOMTING.fixedMainChannelName` pada `src/config/messages.js`).
-2. 🔒 **Ruang Tunggu** — channel tetap, selalu dibuat di setiap sesi (`KOMTING.fixedWaitingRoomName`).
-3. **Ruang 1, Ruang 2, ... Ruang N** — sejumlah `jumlah` yang kamu input.
+Bot membuat satu kategori berisi channel tetap Pemilihan Komting & Wakomting dan Ruang Tunggu, ditambah Ruang 1 sampai Ruang N sesuai `jumlah`. Semuanya privat untuk role `akses`, admin, dan anggota di opsi `tambahan`. Opsi `terlihat:true` membuat channel tetap kelihatan tapi hanya yang berhak yang bisa masuk. `/komting tutup` menghapus kategori dan semua channel-nya, `/komting list` menampilkan sesi yang masih aktif.
 
-Semua channel di atas berbagi permission yang sama (privat, hanya `akses` role + admin + `tambahan` yang bisa masuk), dan seluruhnya otomatis ikut terhapus saat `/komting tutup`.
+### Welcome dan leave
 
-Setelah selesai:
+Setelah `/pengaturan welcome-channel` diatur, bot mengirim embed saat ada member masuk atau keluar di channel yang sama. Teksnya ada di `WELCOME` dan `LEAVE` di `src/config/messages.js`.
+
+## /video
+
+Alurnya: jalankan `/video`, tempel link di form, lalu bot mengunduh dan mengirim video sebagai lampiran beserta embed kecil (judul, sumber, siapa yang minta). Kalau ada masalah, bot membalas pesan yang hanya terlihat oleh peminta, dengan alasan yang spesifik: link tidak valid, platform belum didukung, video privat atau dibatasi, terlalu panjang, terlalu besar, atau diblokir platform.
+
+Batasan dan keamanannya:
+
+* Hanya link `https://` dari tiktok.com, vt.tiktok.com, vm.tiktok.com, youtube.com, youtu.be, dan instagram.com. IP, localhost, port, dan link berisi username/password ditolak
+* yt-dlp dijalankan dengan daftar argumen, bukan lewat shell
+* Tanpa ffmpeg dan tanpa kompresi. Bot memilih format satu file yang ukurannya muat batas upload server. Kalau tidak ada yang muat, bot bilang videonya terlalu besar
+* Batas upload diambil dari Discord sendiri untuk setiap permintaan (dipengaruhi level boost), dengan cadangan 20 MB sesuai dokumentasi Discord
+* Satu unduhan dalam satu waktu (bisa dinaikkan jadi 2), maksimal 2 orang mengantre, cooldown 60 detik per orang
+* File sementara selalu dihapus setelah selesai, berhasil atau gagal
+
+Supaya `/video` jalan, yt-dlp harus ada di server. Pilih salah satu:
+
+* Kalau server punya Python 3.11 ke atas: unduh file `yt-dlp` (sekitar 3 MB) dari [rilis resmi yt-dlp](https://github.com/yt-dlp/yt-dlp/releases/latest), taruh di `bin/yt-dlp`, beri izin execute, lalu isi `YTDLP_PATH=./bin/yt-dlp`
+* Kalau tidak ada Python: pakai `yt-dlp_linux` (berdiri sendiri, sekitar 39 MB) dengan cara yang sama. Di paket disk 250 MB ini cukup berat
+
+Kalau yt-dlp belum ada, `/video` membalas bahwa fiturnya belum siap dan bot tetap jalan normal.
+
+Catatan penting:
+
+* YouTube dan Instagram sering memblokir IP server hosting atau minta login. Kalau itu terjadi, bot akan bilang "diblokir platform". Bot tidak memakai cookie atau akun
+* Aturan pemakaian (AUP) fps.ms menyebut transcoding dan video sharing sebagai beban di luar peruntukan. Itu sebabnya fitur ini dibuat tanpa transcoding dan dengan batas ketat. Risiko pelanggaran aturan tetap ada, jadi sebaiknya minta izin tertulis ke support fps.ms
+* Paket Always Free fps.ms (RAM 128 MB, disk 250 MB) sangat mepet untuk yt-dlp. Fitur ini belum teruji di sana
+* Hak cipta video tetap milik pembuatnya. Setiap hasil `/video` membawa catatan untuk penggunaan pribadi
+
+## Mengganti gambar /help
+
+Gambar di bawah embed `/help` diambil dari `assets/help-banner.png` dan dilampirkan langsung ke balasan, jadi tidak bergantung pada link CDN yang bisa kedaluwarsa.
+
+* Ukuran yang disarankan 1200 x 400 px (rasio 3:1), format PNG, di bawah 1 MB supaya cepat tampil
+* Untuk mengganti, timpa file itu dengan nama yang sama. Bot tidak perlu restart karena file dibaca setiap kali `/help` dipanggil
+* Kalau file dihapus, `/help` tetap tampil tanpa gambar
+
+## Deploy ke fps.ms
+
+1. Download dulu `data/bot.sqlite` dari server sebagai backup
+2. Upload file yang berubah: folder `src`, folder `assets`, `package.json`, `package-lock.json`, `README.md`, `.env.example`. Folder `test` boleh ikut, tidak dipakai saat bot jalan
+3. **Jangan** upload `node_modules`, `.npm`, `.git`, atau file zip berisi semua itu. fps.ms menjalankan `npm install` sendiri saat start
+4. Tambahkan env baru di `.env` server kalau perlu (semuanya opsional)
+5. Daftarkan ulang command: jalankan `npm run deploy` dari laptop dengan `.env` produksi. Ini cuma REST dan tidak menyalakan bot kedua
+6. Restart server di panel fps.ms
+
+Kalau console menunjukkan `Error: Cannot find module './lib/web/cache/cachestorage'`, berarti `node_modules` di server tidak lengkap. Folder `node_modules/undici/lib/web/cache` yang seharusnya berisi file ternyata kosong. Hapus folder `node_modules` (dan `.npm` kalau ada) lewat File Manager, lalu restart supaya fps.ms meng-install ulang.
+
+## Database
+
+| Tabel | Isi |
+|---|---|
+| `students` | Data mahasiswa: nim, nama_lengkap, angkatan, jabatan |
+| `verified_members` | Pasangan akun Discord dan NIM yang sudah lolos verifikasi |
+| `role_mappings` | Angkatan atau jabatan ke role Discord |
+| `guild_settings` | Channel welcome, channel verifikasi, role admin, role terverifikasi |
+| `komting_sessions` | Riwayat sesi pemilihan komting |
+| `warnings` | Riwayat `/warn` (baru) |
+| `bot_state` | Mode status bot dari `/status` (baru) |
+
+Tabel baru dibuat otomatis saat bot start (`CREATE TABLE IF NOT EXISTS`). Tabel lama tidak diubah. Backup cukup dengan menyalin file `.sqlite`.
+
+## Test
+
+```bash
+npm test
 ```
-/komting list      → melihat sesi yang masih aktif beserta ID-nya
-/komting tutup      → menghapus sesi terbaru (kategori + semua voice channel-nya)
-/komting tutup sesi_id:3   → menghapus sesi tertentu berdasarkan ID
-```
 
-> 🔒 Semua subcommand `/komting` hanya bisa dijalankan oleh anggota dengan role **ADMIN IF**.
+Test memakai test runner bawaan Node, tanpa dependensi tambahan. Yang dicek antara lain footer, cek admin, aturan target dan role moderasi, parser durasi, validasi link video, rotasi status, `/help`, dan validitas semua definisi command. Jawaban kuis `/tebakoutput` juga diuji dengan benar-benar menjalankan kodenya.
 
-### 5️⃣ Pengaturan Umum
+## Troubleshooting
 
-| Command | Deskripsi |
+| Masalah | Solusinya |
 |---|---|
-| `/pengaturan welcome-channel channel:#welcome` | Set channel untuk pesan join **dan** leave (satu channel yang sama) |
-| `/pengaturan verified-role role:@Verified` | Role dasar yang diberikan ke semua yang lolos verifikasi |
-| `/pengaturan admin-role role:@ADMIN-IF` | Override role admin bot (alternatif dari `.env`) |
-| `/pengaturan lihat` | Menampilkan seluruh konfigurasi server saat ini |
+| Command tidak muncul atau tidak merespons | Jalankan `npm run deploy` lagi, pastikan bot online dan `GUILD_ID` benar |
+| Role tidak diberikan saat verifikasi | Role hasil `/role-mapping` harus di bawah role bot di Server Settings > Roles |
+| Welcome dan leave tidak muncul | Jalankan `/pengaturan welcome-channel` dan pastikan Server Members Intent menyala |
+| Command moderasi bilang "Bot belum punya izin ..." | Tambahkan izin yang disebut ke role bot |
+| Command admin ditolak padahal admin | Pastikan punya role ADMIN IF (lihat bagian akses admin) atau permission Administrator |
+| `Cannot find module './lib/web/cache/cachestorage'` | `node_modules` tidak lengkap, lihat bagian deploy |
+| `/video` bilang fiturnya belum siap | yt-dlp belum terpasang atau `YTDLP_PATH` salah |
 
-### 6️⃣ Pengumuman & Polling
+## Kredit dan lisensi
 
-| Command | Deskripsi |
-|---|---|
-| `/pengumuman kirim judul pesan [channel] [gambar] [tag_everyone]` | Kirim pengumuman bergaya embed (title + field), gambar opsional |
-| `/pengumuman polling pertanyaan opsi1 opsi2 [opsi3-5] [channel] [durasi_jam] [multi_pilih] [tag_everyone]` | Membuat **polling native Discord** (bukan reaction-based) |
+* [discord.js](https://discord.js.org/) (Apache-2.0)
+* [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) (MIT)
+* [csv-parse](https://csv.js.org/parse/) (MIT)
+* [dotenv](https://github.com/motdotla/dotenv) (BSD-2-Clause)
+* [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), dipasang terpisah untuk `/video`
+* GIF kick dan ban di-hosting [GIPHY](https://giphy.com). Hak ciptanya milik masing-masing pembuat
+* Soal trivia, kuis kode, dan teks fun ditulis sendiri untuk bot ini
 
-- Setiap embed pengumuman otomatis memakai identitas **"Informatika - Universitas Jambi"** sebagai author dan footer **"Pusat Informasi Informatika Universitas Jambi"** — konsisten setiap kali dikirim, tinggal isi judul & isi pesannya.
-- **`gambar`** dilampirkan langsung seperti upload file di chat biasa (drag & drop di kolom opsi Discord), tidak perlu link gambar.
-- **`tag_everyone`** default `false` — embed/pesan terkirim **tanpa** mem-ping siapa pun. Set `true` hanya kalau memang mau notifikasi `@everyone`.
-- Polling memakai fitur **Poll native Discord** (bukan reaksi emoji manual): jawaban otomatis diberi label 🇦 🇧 🇨 🇩 🇪, dan hasilnya bisa dilihat real-time langsung di UI Discord.
-- **`durasi_jam`** default 24 jam, maksimal 720 jam (30 hari). **`multi_pilih`** default `false` (1 orang 1 pilihan).
-
-> 🔒 Sama seperti `/komting`, seluruh subcommand `/pengumuman` **khusus ADMIN IF** — supaya kemampuan nge-tag `@everyone` tidak disalahgunakan. Kalau kamu ingin peran lain (misal "Pengurus Himpunan") juga bisa memakainya tanpa menyentuh kode, atur lewat **Server Settings → Integrations → (nama bot) → command `pengumuman`** dan tambahkan role yang diizinkan di situ.
->
-> ⚠️ Supaya tag `@everyone` benar-benar mengirim notifikasi, pastikan bot punya izin **"Mention @everyone, @here, and All Roles"** di server (Server Settings → Roles → role bot).
-
-### 7️⃣ Auto Welcomer & Leaver
-Begitu `/pengaturan welcome-channel` diatur, bot otomatis mengirim embed berikut:
-
-- **Saat member baru join** — judul *"Selamat datang di discord Informatika - Universitas Jambi"*, dengan foto profil member sebagai thumbnail dan jumlah member saat ini di footer.
-- **Saat member keluar** — judul senada bertema perpisahan, dikirim ke **channel yang sama**.
-
-Ingin mengubah kata-katanya? Tinggal edit `WELCOME` dan `LEAVE` di `src/config/messages.js` — tidak perlu menyentuh kode lain.
-
----
-
-## 🗃️ Skema Database (SQLite)
-
-| Tabel | Fungsi |
-|---|---|
-| `students` | Data master mahasiswa: `nim`, `nama_lengkap`, `angkatan`, `jabatan` |
-| `verified_members` | Mengikat 1 akun Discord ↔ 1 NIM yang sudah lolos verifikasi |
-| `role_mappings` | Mapping `angkatan`/`jabatan` → `role_id` Discord, per-server |
-| `guild_settings` | Konfigurasi per-server: channel welcome, channel verify, role admin, role verified |
-| `komting_sessions` | Riwayat & status sesi voice channel pemilihan komting |
-
-Database tersimpan sebagai file lokal (`data/bot.sqlite`) menggunakan [`better-sqlite3`](https://github.com/WiseLibs/better-sqlite3) — tidak perlu server database terpisah, cukup file, ringan, dan cepat. Backup cukup dengan menyalin file `.sqlite` tersebut.
-
----
-
-## 🎨 Kustomisasi
-
-Semua yang biasanya ingin diubah ada di **satu file**: `src/config/messages.js`
-- Teks aturan panel verifikasi (`VERIFY_PANEL`)
-- Judul & isi pesan sukses/gagal verifikasi (`VERIFY_RESULT`)
-- Judul & field welcome/leave (`WELCOME`, `LEAVE`)
-- Warna embed (`COLORS`) — pakai format hex `0xRRGGBB`
-- Teks embed komting (`KOMTING`)
-
-Format validasi Nama & NIM ada di `src/utils/validators.js` jika suatu saat aturan formatnya ingin diubah (misalnya mengizinkan NIM dengan spasi, dsb).
-
----
-
-## 🩹 Troubleshooting
-
-| Masalah | Kemungkinan Penyebab & Solusi |
-|---|---|
-| Bot tidak merespons slash command | Jalankan `npm run deploy` ulang, pastikan bot online, cek `GUILD_ID` benar |
-| Role tidak otomatis diberikan saat verifikasi | Pastikan role hasil `/role-mapping` **posisinya di bawah** role bot di pengaturan **Server Settings → Roles** (Discord tidak mengizinkan bot memberi role yang lebih tinggi dari posisinya) |
-| Welcome/leave message tidak muncul | Jalankan `/pengaturan welcome-channel` dan pastikan **Server Members Intent** aktif di Developer Portal |
-| `/komting setup` gagal membuat channel | Pastikan bot memiliki izin **Manage Channels** di server |
-| Command admin ditolak padahal sudah jadi admin | Pastikan role bernama **persis** `ADMIN IF`, atau set manual lewat `/pengaturan admin-role` / `ADMIN_ROLE_ID` di `.env` |
-| Error `better-sqlite3` gagal di-install | Pastikan ada build tools (`python3`, `make`, `g++`) terpasang di OS kamu, atau gunakan Docker yang sudah disediakan |
-
----
-
-## 📦 Tech Stack
-
-- [discord.js v14](https://discord.js.org/) — library interaksi Discord API
-- [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) — database embedded, sinkron & cepat
-- [csv-parse](https://csv.js.org/parse/) — parsing file impor data mahasiswa
-- Node.js ≥ 18.17
-
-Seluruh dependensi di atas bersifat **open source** (lisensi MIT).
-
----
-
-## 📄 Lisensi
-Proyek ini dirilis di bawah lisensi **MIT** — bebas digunakan, dimodifikasi, dan dikembangkan lebih lanjut oleh Himpunan Mahasiswa Informatika Universitas Jambi atau siapa pun yang membutuhkan. Lihat [`LICENSE`](./LICENSE).
+Proyek ini memakai lisensi MIT. Lihat [`LICENSE`](./LICENSE).

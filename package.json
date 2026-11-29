@@ -8,7 +8,8 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "deploy": "node src/deploy-commands.js",
-    "deploy:global": "node src/deploy-commands.js --global"
+    "deploy:global": "node src/deploy-commands.js --global",
+    "test": "node --test"
   },
   "keywords": [
     "discord.js",

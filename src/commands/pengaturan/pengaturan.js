@@ -11,7 +11,7 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('welcome-channel')
-        .setDescription('Mengatur channel untuk pesan selamat datang & perpisahan anggota')
+        .setDescription('Atur channel untuk pesan selamat datang dan perpisahan anggota')
         .addChannelOption((o) =>
           o.setName('channel').setDescription('Channel tujuan').addChannelTypes(ChannelType.GuildText).setRequired(true)
         )
@@ -19,16 +19,16 @@ module.exports = {
     .addSubcommand((sub) =>
       sub
         .setName('verified-role')
-        .setDescription('Mengatur role dasar yang diberikan setelah verifikasi berhasil')
+        .setDescription('Atur role dasar yang diberikan setelah verifikasi berhasil')
         .addRoleOption((o) => o.setName('role').setDescription('Role dasar terverifikasi').setRequired(true))
     )
     .addSubcommand((sub) =>
       sub
         .setName('admin-role')
-        .setDescription('Mengatur role "ADMIN IF" yang dipakai bot untuk otorisasi perintah admin')
+        .setDescription('Atur role "ADMIN IF" yang dipakai bot untuk izin command admin')
         .addRoleOption((o) => o.setName('role').setDescription('Role ADMIN IF').setRequired(true))
     )
-    .addSubcommand((sub) => sub.setName('lihat').setDescription('Menampilkan pengaturan saat ini')),
+    .addSubcommand((sub) => sub.setName('lihat').setDescription('Lihat pengaturan saat ini')),
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
@@ -41,7 +41,7 @@ module.exports = {
         embeds: [
           new EmbedBuilder()
             .setColor(COLORS.success)
-            .setDescription(`✅ Pesan selamat datang & perpisahan sekarang akan dikirim ke ${channel}.`),
+            .setDescription(`✅ Pesan selamat datang dan perpisahan sekarang dikirim ke ${channel}`),
         ],
       });
     }
@@ -54,7 +54,7 @@ module.exports = {
         embeds: [
           new EmbedBuilder()
             .setColor(COLORS.success)
-            .setDescription(`✅ Role dasar terverifikasi sekarang: ${role}.`),
+            .setDescription(`✅ Role dasar terverifikasi sekarang ${role}`),
         ],
       });
     }
@@ -67,7 +67,7 @@ module.exports = {
         embeds: [
           new EmbedBuilder()
             .setColor(COLORS.success)
-            .setDescription(`✅ Role ADMIN IF sekarang: ${role}.`),
+            .setDescription(`✅ Role ADMIN IF sekarang ${role}`),
         ],
       });
     }
@@ -79,23 +79,23 @@ module.exports = {
         embeds: [
           new EmbedBuilder()
             .setColor(COLORS.info)
-            .setTitle('⚙️ Pengaturan Server Saat Ini')
+            .setTitle('⚙️ Pengaturan server saat ini')
             .addFields(
               {
-                name: 'Channel Welcome/Leave',
+                name: 'Channel welcome dan leave',
                 value: settings?.welcome_channel_id ? `<#${settings.welcome_channel_id}>` : '_Belum diatur_',
               },
               {
-                name: 'Channel Verifikasi',
+                name: 'Channel verifikasi',
                 value: settings?.verify_channel_id ? `<#${settings.verify_channel_id}>` : '_Belum diatur_',
               },
               {
-                name: 'Role Terverifikasi',
+                name: 'Role terverifikasi',
                 value: settings?.verified_role_id ? `<@&${settings.verified_role_id}>` : '_Belum diatur_',
               },
               {
                 name: 'Role ADMIN IF',
-                value: settings?.admin_role_id ? `<@&${settings.admin_role_id}>` : '_Menggunakan fallback nama role "ADMIN IF"_',
+                value: settings?.admin_role_id ? `<@&${settings.admin_role_id}>` : '_Pakai role yang namanya persis "ADMIN IF"_',
               }
             ),
         ],

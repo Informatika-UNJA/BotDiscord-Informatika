@@ -1,5 +1,11 @@
 require('dotenv').config();
 
+/** Angka dari env dengan default dan batas aman. */
+function envNumber(name, fallback, min, max) {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && process.env[name] !== '' ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+}
+
 const config = {
   token: process.env.DISCORD_TOKEN,
   clientId: process.env.CLIENT_ID,
@@ -17,6 +23,21 @@ const config = {
   netralRoleNameFallback: 'Netral',
 
   databasePath: process.env.DATABASE_PATH || './data/bot.sqlite',
+
+  // Channel log moderasi (opsional). Kosong = tidak ada log.
+  modLogChannelId: process.env.MOD_LOG_CHANNEL_ID || null,
+
+  // Link website himpunan di /help
+  himpunanUrl: process.env.HIMPUNAN_URL || 'https://hmifunja.my.id',
+
+  // /video (yt-dlp). Default dibuat hemat untuk server kecil seperti fps.ms.
+  video: {
+    bin: process.env.YTDLP_PATH || 'yt-dlp',
+    maxDurationSeconds: envNumber('VIDEO_MAX_DURATION_SECONDS', 180, 10, 1800),
+    cooldownSeconds: envNumber('VIDEO_COOLDOWN_SECONDS', 60, 0, 3600),
+    maxConcurrent: envNumber('VIDEO_MAX_CONCURRENT', 1, 1, 2),
+    timeoutSeconds: envNumber('VIDEO_TIMEOUT_SECONDS', 240, 30, 240),
+  },
 };
 
 function assertRequiredEnv() {
